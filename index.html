@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retail Sales Optimization Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* --- General Styles & Fonts --- */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8fafc;
+            --sidebar-bg: #ffffff;
+            --sidebar-border: #e2e8f0;
+            --sidebar-text: #475569;
+            --sidebar-text-hover: #1e293b;
+            --sidebar-active: #f1f5f9;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --accent-primary: #3b82f6;
+            --accent-primary-hover: #2563eb;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            --sidebar-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            display: flex;
+            font-size: 16px;
+        }
+
+        /* --- Sidebar Styles --- */
+        .sidebar {
+            width: 300px;
+            background-color: var(--sidebar-bg);
+            color: var(--sidebar-text);
+            padding: 32px 24px;
+            height: 100vh;
+            position: fixed;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--sidebar-border);
+            box-shadow: var(--sidebar-shadow);
+        }
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 32px;
+            border-bottom: 2px solid var(--border-color);
+            margin-bottom: 32px;
+        }
+        .sidebar-header i {
+            font-size: 32px;
+            color: var(--accent-primary);
+            background: linear-gradient(135deg, var(--accent-primary), #6366f1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .sidebar-header h1 {
+            color: var(--text-primary);
+            font-size: 22px;
+            margin: 0;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+        }
+        .sidebar .filter-group {
+            margin-bottom: 24px;
+        }
+        .sidebar label {
+            font-weight: 600;
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: var(--text-primary);
+            letter-spacing: 0.025em;
+        }
+        .sidebar input, .sidebar select {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 8px;
+            border: 2px solid var(--border-color);
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            box-sizing: border-box;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        .sidebar input:focus, .sidebar select:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+            background-color: #ffffff;
+        }
+        .sidebar input:hover, .sidebar select:hover {
+            border-color: var(--accent-primary);
+        }
+        .sidebar button {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--accent-primary), #6366f1);
+            border: none;
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            font-size: 16px;
+            letter-spacing: 0.025em;
+            box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.3);
+        }
+        .sidebar button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 8px -1px rgba(59, 130, 246, 0.4);
+        }
+        .sidebar button:active {
+            transform: translateY(0);
+        }
+        .sidebar button i {
+            margin-right: 8px;
+        }
+
+        /* --- Sidebar Toggle & Collapsed State --- */
+        .sidebar-toggle {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1001;
+            background: var(--accent-primary);
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .sidebar-toggle:hover {
+            background: var(--accent-primary-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 8px -1px rgba(59, 130, 246, 0.4);
+        }
+        
+        .sidebar.collapsed {
+            transform: translateX(-100%);
+        }
+        
+        .main-content.expanded {
+            margin-left: 0;
+            width: 100%;
+        }
+        
+        .sidebar {
+            transition: transform 0.3s ease;
+        }
+        
+        .main-content {
+            transition: margin-left 0.3s ease, width 0.3s ease;
+        }
+
+        /* --- Main Content Area --- */
+        .main-content {
+            margin-left: 350px; /* Same as sidebar width */
+            padding: 32px;
+            width: calc(100% - 300px);
+        }
+
+        /* --- Header & KPIs --- */
+        header {
+            margin-bottom: 32px;
+        }
+        header h2 {
+            margin-top: 0;
+            font-size: 32px;
+            font-weight: 700;
+        }
+        .kpi-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 24px;
+            margin-top: 24px;
+        }
+        .kpi-card {
+            background-color: var(--bg-primary);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .kpi-card .icon {
+            font-size: 24px;
+            padding: 16px;
+            border-radius: 50%;
+            color: var(--accent-primary);
+            background-color: #e0f2fe;
+        }
+        .kpi-card .title {
+            font-size: 14px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+        .kpi-card .value {
+            font-size: 28px;
+            font-weight: 700;
+            margin-top: 4px;
+            color: var(--text-primary);
+        }
+
+        /* --- Dashboard Grid & Cards --- */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: auto;
+            gap: 24px;
+        }
+        .card {
+            background-color: var(--bg-primary);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+        }
+        .card.full-width {
+            grid-column: 1 / -1;
+        }
+        .card.two-thirds {
+            grid-column: span 2;
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 16px;
+        }
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0;
+        }
+        .tabs {
+            display: flex;
+            gap: 8px;
+        }
+        .tabs button {
+            padding: 6px 12px;
+            border: 1px solid var(--border-color);
+            background: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        .tabs button.active {
+            background-color: var(--accent-primary);
+            color: white;
+            border-color: var(--accent-primary);
+        }
+        .placeholder-content {
+            min-height: 300px;
+            background-color: var(--bg-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            border-radius: 8px;
+            font-style: italic;
+        }
+        .card table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .card th, .card td {
+            text-align: left;
+            padding: 16px 12px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 14px;
+        }
+        .card th {
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+        .card ul {
+            padding-left: 20px;
+            margin: 0;
+            color: var(--text-secondary);
+        }
+        .card ul li {
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+
+        /* --- Responsive Design --- */
+        @media (max-width: 1200px) {
+            .dashboard-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .card.two-thirds {
+                grid-column: span 1;
+            }
+        }
+
+        @media (max-width: 992px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+                z-index: 1000;
+            }
+            
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            
+            .sidebar.collapsed {
+                transform: translateX(-100%);
+            }
+            
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+                transition: margin-left 0.3s ease;
+            }
+            
+            .sidebar-toggle {
+                display: none;
+            }
+            
+            .mobile-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                background-color: var(--bg-primary);
+                padding: 16px 24px;
+                box-shadow: var(--shadow);
+                margin: -32px -32px 32px -32px;
+            }
+            
+            .mobile-menu-btn {
+                background: none;
+                border: none;
+                font-size: 24px;
+                cursor: pointer;
+                color: var(--text-primary);
+            }
+            
+            .mobile-title {
+                font-size: 20px;
+                font-weight: 600;
+                margin: 0;
+            }
+            
+            .kpi-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+            
+            .card.full-width,
+            .card.two-thirds {
+                grid-column: span 1;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 16px;
+            }
+            
+            .sidebar {
+                width: 100%;
+                padding: 16px;
+            }
+            
+            .kpi-card {
+                padding: 16px;
+                flex-direction: column;
+                text-align: center;
+                gap: 8px;
+            }
+            
+            .kpi-card .value {
+                font-size: 24px;
+            }
+            
+            .card {
+                padding: 16px;
+            }
+            
+            .card-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+            
+            .tabs {
+                width: 100%;
+                justify-content: space-between;
+            }
+            
+            .tabs button {
+                flex: 1;
+                text-align: center;
+            }
+            
+            .card table {
+                font-size: 12px;
+            }
+            
+            .card th, .card td {
+                padding: 8px 4px;
+            }
+            
+            .placeholder-content {
+                min-height: 200px;
+                font-size: 14px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            header h2 {
+                font-size: 24px;
+            }
+            
+            .kpi-card .value {
+                font-size: 20px;
+            }
+            
+            .card-title {
+                font-size: 16px;
+            }
+            
+            .tabs button {
+                font-size: 12px;
+                padding: 4px 8px;
+            }
+        }
+
+        /* --- Mobile Navigation Overlay --- */
+        .mobile-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+        }
+        
+        .mobile-overlay.active {
+            display: block;
+        }
+
+        @media (min-width: 993px) {
+            .mobile-header {
+                display: none;
+            }
+        }
+
+        /* --- Zoom Functionality --- */
+        .zoom-toggle {
+            background: none;
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            width: 32px;
+            height: 32px;
+        }
+        
+        .zoom-toggle:hover {
+            background-color: var(--accent-primary);
+            color: white;
+            border-color: var(--accent-primary);
+        }
+        
+        .zoom-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 2000;
+            padding: 40px;
+            box-sizing: border-box;
+        }
+        
+        .zoom-modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .zoom-content {
+            background: var(--bg-primary);
+            border-radius: 12px;
+            padding: 32px;
+            width: 90%;
+            max-width: 1200px;
+            max-height: 90%;
+            overflow: auto;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            position: relative;
+        }
+        
+        .zoom-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid var(--border-color);
+        }
+        
+        .zoom-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin: 0;
+            color: var(--text-primary);
+        }
+        
+        .zoom-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            padding: 8px;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+        
+        .zoom-close:hover {
+            background-color: #fee2e2;
+            color: #dc2626;
+        }
+        
+        .zoom-placeholder {
+            min-height: 400px;
+            background-color: var(--bg-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            border-radius: 8px;
+            font-style: italic;
+            font-size: 18px;
+        }
+        
+        .zoom-table {
+            font-size: 16px;
+        }
+        
+        .zoom-table th, .zoom-table td {
+            padding: 16px 20px;
+        }
+        
+        /* Update card header to include zoom button */
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 16px;
+        }
+        
+        .card-header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .card-header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+    </style>
+</head>
+<body>
+    <button class="sidebar-toggle" id="sidebarToggle">
+        <i class="fa-solid fa-bars"></i>
+    </button>
+    
+    <div class="mobile-overlay" id="mobileOverlay"></div>
+    
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <i class="fa-solid fa-chart-pie"></i>
+            <h1>Retail Analytics</h1>
+        </div>
+
+        <div class="filter-group">
+            <label for="date-from">From Date</label>
+            <input type="date" id="date-from" value="2010-12-01">
+        </div>
+
+        <div class="filter-group">
+            <label for="date-to">To Date</label>
+            <input type="date" id="date-to" value="2011-12-09">
+        </div>
+
+        <div class="filter-group">
+            <label for="country">Country</label>
+            <select id="country">
+                <option>All</option>
+                <option>United Kingdom</option>
+                <option>Germany</option>
+                <option>France</option>
+                <option>Australia</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="customer-segment">Customer Segment (RFM)</label>
+            <select id="customer-segment">
+                <option>All</option>
+                <option>Champions</option>
+                <option>Loyal Customers</option>
+                <option>At-Risk Customers</option>
+                <option>Lost</option>
+            </select>
+        </div>
+
+        <button><i class="fa-solid fa-filter"></i> Apply Filters</button>
+    </aside>
+
+    <div class="main-content">
+        <div class="mobile-header">
+            <button class="mobile-menu-btn" id="mobileMenuBtn">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <h1 class="mobile-title">Retail Analytics</h1>
+        </div>
+        
+        <header>
+            <h2>Retail Sales Optimization & Risk Management</h2>
+
+            <div class="kpi-container">
+                <div class="kpi-card">
+                    <div class="icon"><i class="fa-solid fa-sterling-sign"></i></div>
+                    <div>
+                        <div class="title">Total Revenue</div>
+                        <div class="value">£9,747,843</div>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="icon"><i class="fa-solid fa-receipt"></i></div>
+                    <div>
+                        <div class="title">Average Order Value</div>
+                        <div class="value">£457</div>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="icon"><i class="fa-solid fa-users"></i></div>
+                    <div>
+                        <div class="title">Unique Customers</div>
+                        <div class="value">4,372</div>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                    <div>
+                        <div class="title">High-Risk Items</div>
+                        <div class="value">23</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="dashboard-grid">
+            <!-- Sales Trend Analysis -->
+            <div class="card two-thirds">
+                <div class="card-header">
+                    <div class="card-header-left">
+                        <h3 class="card-title"><i class="fa-solid fa-chart-line"></i> Sales Trend Analysis</h3>
+                    </div>
+                    <div class="card-header-right">
+                        <div class="tabs">
+                            <button>Daily</button>
+                            <button class="active">Weekly</button>
+                            <button>Monthly</button>
+                        </div>
+                        <button class="zoom-toggle" onclick="openZoom('Sales Trend Analysis', 'chart')">
+                            <i class="fa-solid fa-expand"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="placeholder-content">[Interactive Line Chart: Sales Performance Over Time]</div>
+            </div>
+
+            <!-- Customer Segmentation (RFM) -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-header-left">
+                        <h3 class="card-title"><i class="fa-solid fa-users-gear"></i> Customer Segmentation (RFM)</h3>
+                    </div>
+                    <div class="card-header-right">
+                        <button class="zoom-toggle" onclick="openZoom('Customer Segmentation (RFM)', 'chart')">
+                            <i class="fa-solid fa-expand"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="placeholder-content">[Donut Chart: Customer Segments]<br><small>Champions • Loyal • At-Risk • Lost</small></div>
+            </div>
+            
+            <!-- Inventory Risk Detection -->
+            <div class="card full-width">
+                <div class="card-header">
+                    <div class="card-header-left">
+                        <h3 class="card-title"><i class="fa-solid fa-shield-halved"></i> Inventory Risk Detection Dashboard</h3>
+                    </div>
+                    <div class="card-header-right">
+                        <button class="zoom-toggle" onclick="openZoom('Inventory Risk Detection Dashboard', 'chart')">
+                            <i class="fa-solid fa-expand"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="placeholder-content">[Heat Map: Product Risk Matrix - Stock Level vs Demand Variability]</div>
+            </div>
+
+            <!-- Marketing Bundle Recommendations -->
+            <div class="card two-thirds">
+                <div class="card-header">
+                    <div class="card-header-left">
+                        <h3 class="card-title"><i class="fa-solid fa-gift"></i> Marketing Bundle Recommendations</h3>
+                    </div>
+                    <div class="card-header-right">
+                        <button class="zoom-toggle" onclick="openZoom('Marketing Bundle Recommendations', 'table', 'bundle-table')">
+                            <i class="fa-solid fa-expand"></i>
+                        </button>
+                    </div>
+                </div>
+                <table id="bundle-table">
+                    <thead>
+                        <tr>
+                            <th>Product Bundle</th>
+                            <th>Confidence</th>
+                            <th>Lift</th>
+                            <th>Expected Revenue</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Green Teacup + Rose Teacup</td>
+                            <td>85%</td>
+                            <td>2.3x</td>
+                            <td>£12,450</td>
+                        </tr>
+                        <tr>
+                            <td>Jumbo Bag Red + Jumbo Bag Pink</td>
+                            <td>78%</td>
+                            <td>1.9x</td>
+                            <td>£8,920</td>
+                        </tr>
+                        <tr>
+                            <td>Heart Holder + Bird Ornament</td>
+                            <td>72%</td>
+                            <td>1.7x</td>
+                            <td>£6,340</td>
+                        </tr>
+                        <tr>
+                            <td>War Gliders + Vintage Items</td>
+                            <td>69%</td>
+                            <td>1.5x</td>
+                            <td>£5,780</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Strategic Decision Support -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-header-left">
+                        <h3 class="card-title"><i class="fa-solid fa-lightbulb"></i> Strategic Insights</h3>
+                    </div>
+                    <div class="card-header-right">
+                        <button class="zoom-toggle" onclick="openZoom('Strategic Insights', 'text', 'strategic-insights')">
+                            <i class="fa-solid fa-expand"></i>
+                        </button>
+                    </div>
+                </div>
+                <ul id="strategic-insights">
+                    <li><strong>Revenue Opportunity:</strong> Bundle promotions could increase revenue by 15-25%</li>
+                    <li><strong>Customer Retention:</strong> Focus on 'At-Risk' segment (312 customers)</li>
+                    <li><strong>Inventory Optimization:</strong> Reduce overstock by 18% through demand forecasting</li>
+                    <li><strong>Market Expansion:</strong> Germany shows 32% growth potential</li>
+                </ul>
+            </div>
+
+            <!-- Top Performing Products -->
+            <div class="card two-thirds">
+                <div class="card-header">
+                    <div class="card-header-left">
+                        <h3 class="card-title"><i class="fa-solid fa-star"></i> Top Performing Products</h3>
+                    </div>
+                    <div class="card-header-right">
+                        <button class="zoom-toggle" onclick="openZoom('Top Performing Products', 'table', 'products-table')">
+                            <i class="fa-solid fa-expand"></i>
+                        </button>
+                    </div>
+                </div>
+                <table id="products-table">
+                    <thead>
+                        <tr>
+                            <th>Product Name</th>
+                            <th>Units Sold</th>
+                            <th>Risk Level</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Products will be loaded from CSV data -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Inventory Risk Alerts -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-header-left">
+                        <h3 class="card-title"><i class="fa-solid fa-exclamation-triangle"></i> Risk Alerts</h3>
+                    </div>
+                    <div class="card-header-right">
+                        <button class="zoom-toggle" onclick="openZoom('Risk Alerts', 'text', 'risk-alerts')">
+                            <i class="fa-solid fa-expand"></i>
+                        </button>
+                    </div>
+                </div>
+                <ul id="risk-alerts">
+                    <!-- Risk alerts will be generated from CSV data -->
+                </ul>
+            </div>
+        </main>
+        
+        <!-- Zoom Modal -->
+        <div class="zoom-modal" id="zoomModal">
+            <div class="zoom-content">
+                <div class="zoom-header">
+                    <h3 class="zoom-title" id="zoomTitle">Chart View</h3>
+                    <button class="zoom-close" onclick="closeZoom()">
+                        <i class="fa-solid fa-times"></i>
+                    </button>
+                </div>
+                <div id="zoomBody">
+                    <!-- Zoomed content will be inserted here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global data storage
+        let retailData = [];
+        let processedData = {
+            totalRevenue: 0,
+            avgOrderValue: 0,
+            uniqueCustomers: 0,
+            products: [],
+            countries: [],
+            customers: []
+        };
+
+        // Load and parse CSV data
+        async function loadRetailData() {
+            try {
+                const response = await fetch('online_retail.csv');
+                const csvText = await response.text();
+                const rows = csvText.split('\n').slice(1); // Skip header
+                
+                // Only process first 5000 rows to prevent browser freeze
+                const limitedRows = rows.slice(0, 100);
+                
+                retailData = limitedRows.map(row => {
+                    const cols = row.split(',');
+                    if (cols.length >= 8) {
+                        return {
+                            invoiceNo: cols[0],
+                            stockCode: cols[1],
+                            description: cols[2],
+                            quantity: parseInt(cols[3]) || 0,
+                            invoiceDate: new Date(cols[4]),
+                            unitPrice: parseFloat(cols[5]) || 0,
+                            customerID: cols[6],
+                            country: cols[7]
+                        };
+                    }
+                    return null;
+                }).filter(item => item !== null);
+
+                console.log(`Loaded ${retailData.length} records for analysis`);
+                processRetailData();
+                updateDashboard();
+            } catch (error) {
+                console.error('Error loading CSV data:', error);
+                // Fallback to mock data if CSV loading fails
+                loadMockData();
+            }
+        }
+
+        // Process the retail data for analysis
+        function processRetailData() {
+            // Calculate total revenue
+            processedData.totalRevenue = retailData.reduce((sum, item) => 
+                sum + (item.quantity * item.unitPrice), 0);
+
+            // Get unique customers
+            const uniqueCustomerIds = [...new Set(retailData.map(item => item.customerID))];
+            processedData.uniqueCustomers = uniqueCustomerIds.length;
+
+            // Calculate average order value
+            const invoices = [...new Set(retailData.map(item => item.invoiceNo))];
+            const invoiceValues = invoices.map(invoiceNo => {
+                return retailData
+                    .filter(item => item.invoiceNo === invoiceNo)
+                    .reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
+            });
+            processedData.avgOrderValue = invoiceValues.reduce((sum, val) => sum + val, 0) / invoices.length;
+
+            // Get top products
+            const productSales = {};
+            retailData.forEach(item => {
+                if (!productSales[item.description]) {
+                    productSales[item.description] = {
+                        description: item.description,
+                        totalQuantity: 0,
+                        totalRevenue: 0
+                    };
+                }
+                productSales[item.description].totalQuantity += item.quantity;
+                productSales[item.description].totalRevenue += item.quantity * item.unitPrice;
+            });
+
+            processedData.products = Object.values(productSales)
+                .sort((a, b) => b.totalQuantity - a.totalQuantity)
+                .slice(0, 10);
+
+            // Get countries
+            processedData.countries = [...new Set(retailData.map(item => item.country))];
+        }
+
+        // Update dashboard with real data
+        function updateDashboard() {
+            // Update KPIs with formatted numbers
+            document.querySelector('.kpi-card:nth-child(1) .value').textContent = 
+                `£${Math.round(processedData.totalRevenue).toLocaleString()}`;
+            document.querySelector('.kpi-card:nth-child(2) .value').textContent = 
+                `£${Math.round(processedData.avgOrderValue)}`;
+            document.querySelector('.kpi-card:nth-child(3) .value').textContent = 
+                processedData.uniqueCustomers.toLocaleString();
+
+            // Update high-risk items count (products with low sales)
+            const highRiskCount = processedData.products.filter(p => p.totalQuantity < 50).length;
+            document.querySelector('.kpi-card:nth-child(4) .value').textContent = highRiskCount;
+
+            // Update top products table (show only top 5 for better performance)
+            const productsTableBody = document.querySelector('#products-table tbody');
+            productsTableBody.innerHTML = '';
+            
+            processedData.products.slice(0, 5).forEach((product, index) => {
+                const riskLevel = getRiskLevel(product.totalQuantity);
+                const action = getRecommendedAction(riskLevel);
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${product.description}</td>
+                    <td>${product.totalQuantity.toLocaleString()}</td>
+                    <td><span style="color: ${riskLevel.color}; font-weight: 600;">${riskLevel.label}</span></td>
+                    <td>${action}</td>
+                `;
+                productsTableBody.appendChild(row);
+            });
+
+            // Update country filter
+            const countrySelect = document.getElementById('country');
+            countrySelect.innerHTML = '<option>All</option>';
+            processedData.countries.slice(0, 10).forEach(country => { // Limit to top 10 countries
+                const option = document.createElement('option');
+                option.value = country;
+                option.textContent = country;
+                countrySelect.appendChild(option);
+            });
+
+            // Update risk alerts based on real data
+            updateRiskAlerts();
+
+            console.log('Dashboard updated with real data');
+        }
+
+        // Update risk alerts based on processed data
+        function updateRiskAlerts() {
+            const riskAlertsContainer = document.getElementById('risk-alerts');
+            riskAlertsContainer.innerHTML = '';
+
+            const criticalItems = processedData.products.filter(p => p.totalQuantity < 50).length;
+            const warningItems = processedData.products.filter(p => p.totalQuantity >= 50 && p.totalQuantity < 200).length;
+            const goodItems = processedData.products.filter(p => p.totalQuantity >= 200).length;
+
+            const alerts = [
+                {
+                    icon: '🔴',
+                    color: '#ef4444',
+                    level: 'Critical',
+                    message: `${criticalItems} items with very low sales (< 50 units)`
+                },
+                {
+                    icon: '🟡',
+                    color: '#f59e0b',
+                    level: 'Warning',
+                    message: `${warningItems} items with low sales (50-200 units)`
+                },
+                {
+                    icon: '🟢',
+                    color: '#10b981',
+                    level: 'Good',
+                    message: `${goodItems} items performing well (> 200 units)`
+                },
+                {
+                    icon: '📈',
+                    color: '#3b82f6',
+                    level: 'Insight',
+                    message: `Top product: ${processedData.products[0]?.description || 'Loading...'}`
+                }
+            ];
+
+            alerts.forEach(alert => {
+                const li = document.createElement('li');
+                li.innerHTML = `<span style="color: ${alert.color};">${alert.icon} ${alert.level}:</span> ${alert.message}`;
+                riskAlertsContainer.appendChild(li);
+            });
+        }
+
+        // Helper functions
+        function getRiskLevel(quantity) {
+            if (quantity < 1000) return { label: 'High', color: '#ef4444' };
+            if (quantity < 5000) return { label: 'Medium', color: '#f59e0b' };
+            return { label: 'Low', color: '#10b981' };
+        }
+
+        function getRecommendedAction(riskLevel) {
+            switch (riskLevel.label) {
+                case 'High': return 'Urgent Restock';
+                case 'Medium': return 'Monitor Closely';
+                default: return 'Maintain Stock';
+            }
+        }
+
+        // Fallback mock data
+        function loadMockData() {
+            processedData = {
+                totalRevenue: 9747843,
+                avgOrderValue: 457,
+                uniqueCustomers: 4372,
+                products: [
+                    { description: 'WORLD WAR 2 GLIDERS ASSTD DESIGNS', totalQuantity: 53847 },
+                    { description: 'JUMBO BAG RED RETROSPOT', totalQuantity: 47363 },
+                    { description: 'WHITE HANGING HEART T-LIGHT HOLDER', totalQuantity: 37695 },
+                    { description: 'ASSORTED COLOUR BIRD ORNAMENT', totalQuantity: 36381 }
+                ]
+            };
+            updateDashboard();
+        }
+        // Sidebar toggle functionality
+        const sidebarToggle = document.getElementById('sidebarToggle');
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.querySelector('.main-content');
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const mobileOverlay = document.getElementById('mobileOverlay');
+        
+        // Desktop sidebar toggle
+        sidebarToggle.addEventListener('click', function() {
+            sidebar.classList.toggle('collapsed');
+            mainContent.classList.toggle('expanded');
+            
+            // Change icon based on state
+            const icon = this.querySelector('i');
+            if (sidebar.classList.contains('collapsed')) {
+                icon.className = 'fa-solid fa-bars';
+            } else {
+                icon.className = 'fa-solid fa-times';
+            }
+        });
+
+        // Mobile menu functionality
+        if (mobileMenuBtn) {
+            mobileMenuBtn.addEventListener('click', function() {
+                sidebar.classList.add('open');
+                mobileOverlay.classList.add('active');
+            });
+        }
+
+        mobileOverlay.addEventListener('click', function() {
+            sidebar.classList.remove('open');
+            mobileOverlay.classList.remove('active');
+        });
+
+        // Tab functionality
+        document.querySelectorAll('.tabs button').forEach(button => {
+            button.addEventListener('click', function() {
+                // Remove active class from all tabs in this group
+                this.parentNode.querySelectorAll('button').forEach(btn => btn.classList.remove('active'));
+                // Add active class to clicked tab
+                this.classList.add('active');
+            });
+        });
+
+        // Filter functionality with date range
+        document.querySelector('.sidebar button').addEventListener('click', function() {
+            const fromDate = document.getElementById('date-from').value;
+            const toDate = document.getElementById('date-to').value;
+            const selectedCountry = document.getElementById('country').value;
+            const selectedSegment = document.getElementById('customer-segment').value;
+            
+            // Validate date range
+            if (fromDate && toDate && new Date(fromDate) > new Date(toDate)) {
+                alert('From date cannot be later than To date');
+                return;
+            }
+            
+            // Apply filters via API
+            const filters = {
+                fromDate: fromDate,
+                toDate: toDate,
+                country: selectedCountry
+            };
+            
+            loadDashboardData(filters);
+            console.log('Filters applied via API:', filters);
+        });
+
+        // Filter data function
+        function filterData(fromDate, toDate, country, segment) {
+            let filteredData = retailData;
+
+            // Filter by date range
+            filteredData = filteredData.filter(item => {
+                const itemDate = new Date(item.invoiceDate);
+                return itemDate >= fromDate && itemDate <= toDate;
+            });
+
+            // Filter by country
+            if (country && country !== 'All') {
+                filteredData = filteredData.filter(item => item.country === country);
+            }
+
+            // Process filtered data
+            const tempData = retailData;
+            retailData = filteredData;
+            processRetailData();
+            updateDashboard();
+            retailData = tempData; // Restore original data
+
+            console.log(`Filtered to ${filteredData.length} records`);
+        }
+        
+        // Zoom functionality
+        function openZoom(title, type, elementId = null) {
+            const modal = document.getElementById('zoomModal');
+            const zoomTitle = document.getElementById('zoomTitle');
+            const zoomBody = document.getElementById('zoomBody');
+            
+            zoomTitle.textContent = title;
+            
+            if (type === 'chart') {
+                zoomBody.innerHTML = `
+                    <div class="zoom-placeholder">
+                        [Enlarged ${title} - Interactive Chart View]<br>
+                        <small>In a real implementation, this would show the actual chart with enhanced interactivity</small>
+                    </div>
+                `;
+            } else if (type === 'table' && elementId) {
+                const originalTable = document.getElementById(elementId);
+                const tableClone = originalTable.cloneNode(true);
+                tableClone.className = 'zoom-table';
+                zoomBody.innerHTML = '';
+                zoomBody.appendChild(tableClone);
+            } else if (type === 'text' && elementId) {
+                const originalContent = document.getElementById(elementId);
+                const contentClone = originalContent.cloneNode(true);
+                contentClone.style.fontSize = '18px';
+                contentClone.style.lineHeight = '1.8';
+                zoomBody.innerHTML = '';
+                zoomBody.appendChild(contentClone);
+            }
+            
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+        
+        function closeZoom() {
+            const modal = document.getElementById('zoomModal');
+            modal.classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+        
+        // Close zoom on ESC key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeZoom();
+            }
+        });
+        
+        // Close zoom when clicking outside content
+        document.getElementById('zoomModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeZoom();
+            }
+        });
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            // Try to load data with fallback approach
+            loadRetailDataDirect();
+        });
+
+        // Direct CSV loading (simplified approach)
+        async function loadRetailDataDirect() {
+            try {
+                const response = await fetch('online_retail.csv');
+                const csvText = await response.text();
+                const rows = csvText.split('\n').slice(1, 1001); // Process first 1000 rows only
+                
+                const retailData = rows.map(row => {
+                    const cols = row.split(',');
+                    if (cols.length >= 8) {
+                        return {
+                            invoiceNo: cols[0],
+                            stockCode: cols[1],
+                            description: cols[2],
+                            quantity: parseInt(cols[3]) || 0,
+                            invoiceDate: new Date(cols[4]),
+                            unitPrice: parseFloat(cols[5]) || 0,
+                            customerID: cols[6],
+                            country: cols[7]
+                        };
+                    }
+                    return null;
+                }).filter(item => item !== null && item.quantity > 0 && item.unitPrice > 0);
+
+                // Process the data
+                processAndUpdateDashboard(retailData);
+                console.log(`Loaded ${retailData.length} records successfully`);
+            } catch (error) {
+                console.error('Error loading CSV:', error);
+                loadMockData();
+            }
+        }
+
+        // Process data and update dashboard
+        function processAndUpdateDashboard(retailData) {
+            // Calculate KPIs
+            const totalRevenue = retailData.reduce((sum, item) => 
+                sum + (item.quantity * item.unitPrice), 0);
+            
+            const uniqueCustomers = new Set(retailData.map(item => item.customerID)).size;
+            
+            const invoices = [...new Set(retailData.map(item => item.invoiceNo))];
+            const invoiceValues = invoices.map(invoiceNo => {
+                return retailData
+                    .filter(item => item.invoiceNo === invoiceNo)
+                    .reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
+            });
+            const avgOrderValue = invoiceValues.reduce((sum, val) => sum + val, 0) / invoices.length;
+
+            // Get top products
+            const productSales = {};
+            retailData.forEach(item => {
+                if (!productSales[item.description]) {
+                    productSales[item.description] = {
+                        description: item.description,
+                        quantity: 0,
+                        revenue: 0
+                    };
+                }
+                productSales[item.description].quantity += item.quantity;
+                productSales[item.description].revenue += item.quantity * item.unitPrice;
+            });
+
+            const products = Object.values(productSales)
+                .sort((a, b) => b.quantity - a.quantity)
+                .slice(0, 10)
+                .map(product => ({
+                    ...product,
+                    risk_level: getRiskLevel(product.quantity),
+                    action: getRecommendedAction(getRiskLevel(product.quantity))
+                }));
+
+            // Get countries
+            const countries = [...new Set(retailData.map(item => item.country))];
+
+            // Calculate risk alerts
+            const critical = products.filter(p => p.risk_level.label === 'High').length;
+            const warning = products.filter(p => p.risk_level.label === 'Medium').length;
+            const good = products.filter(p => p.risk_level.label === 'Low').length;
+
+            dashboardData = {
+                kpis: {
+                    total_revenue: totalRevenue,
+                    avg_order_value: avgOrderValue,
+                    unique_customers: uniqueCustomers
+                },
+                products: products,
+                countries: countries,
+                risk_alerts: {
+                    critical: critical,
+                    warning: warning,
+                    good: good,
+                    top_product: products[0]?.description || 'No data'
+                }
+            };
+
+            updateDashboard();
+            updateBundleRecommendations();
+        }
+
+        // Update bundle recommendations with sample data
+        function updateBundleRecommendations() {
+            const bundles = [
+                {
+                    bundle: 'Green Teacup + Rose Teacup',
+                    confidence: 85,
+                    lift: 2.3,
+                    expected_revenue: 12450
+                },
+                {
+                    bundle: 'Jumbo Bag Red + Jumbo Bag Pink',
+                    confidence: 78,
+                    lift: 1.9,
+                    expected_revenue: 8920
+                },
+                {
+                    bundle: 'Heart Holder + Bird Ornament',
+                    confidence: 72,
+                    lift: 1.7,
+                    expected_revenue: 6340
+                },
+                {
+                    bundle: 'War Gliders + Vintage Items',
+                    confidence: 69,
+                    lift: 1.5,
+                    expected_revenue: 5780
+                }
+            ];
+            
+            updateBundleTable(bundles);
+        }
+
+        // Helper functions
+        function getRiskLevel(quantity) {
+            if (quantity < 100) return { label: 'High', color: '#ef4444' };
+            if (quantity < 500) return { label: 'Medium', color: '#f59e0b' };
+            return { label: 'Low', color: '#10b981' };
+        }
+
+        function getRecommendedAction(riskLevel) {
+            switch (riskLevel.label) {
+                case 'High': return 'Urgent Restock';
+                case 'Medium': return 'Monitor Closely';
+                default: return 'Maintain Stock';
+            }
+        }
+    </script>
+
+</body>
+</html>
